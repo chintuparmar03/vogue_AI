@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Compare Products - Fashion Search Engine</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        .comparison-table {
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+        .product-image-compare {
+            width: 100%;
+            height: 200px;
+            object-fit: cover;
+            border-radius: 10px;
+        }
+        .price-compare {
+            color: #e74c3c;
+            font-weight: bold;
+            font-size: 1.3em;
+        }
+        .feature-row {
+            border-bottom: 1px solid #eee;
+            padding: 15px 0;
+        }
+        .feature-label {
+            background: #f8f9fa;
+            font-weight: 600;
+            padding: 15px;
+            border-radius: 5px;
+        }
+    </style>
+</head>
+<body class="bg-light">
+    <!-- Navigation -->
+    <nav class="navbar navbar-expand-lg navbar-light bg-white shadow-sm">
+        <div class="container">
+            <a class="navbar-brand fw-bold" href="index.jsp">
+                <i class="fas fa-search"></i> Fashion Search
+            </a>
+            <div class="navbar-nav ms-auto">
+                <a href="index.jsp" class="nav-link">
+                    <i class="fas fa-home"></i> Home
+                </a>
+                <a href="javascript:history.back()" class="nav-link">
+                    <i class="fas fa-arrow-left"></i> Back
+                </a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container my-4">
+        <div class="row mb-4">
+            <div class="col-md-8">
+                <h2><i class="fas fa-balance-scale text-primary"></i> Product Comparison</h2>
+                <p class="text-muted">Compare up to 3 products side by side</p>
+            </div>
+            <div class="col-md-4 text-end">
+                <button class="btn btn-outline-danger" onclick="clearComparison()">
+                    <i class="fas fa-trash"></i> Clear All
+                </button>
+            </div>
+        </div>
+
+        <c:choose>
+            <c:when test="${not empty productsToCompare}">
+                <div class="comparison-table p-4">
+                    <div class="row">
+                        <!-- Feature Labels Column -->
+                        <div class="col-md-3">
+                            <div class="feature-row">
+                                <div class="feature-label">Product</div>
+                            </div>
+                            <div class="feature-row">
+                                <div class="feature-label">Brand</div>
+                            </div>
+                            <div class="feature-row">
+                                <div class="feature-label">Category</div>
+                            </div>
+                            <div class="feature-row">
+                                <div class="feature-label">Price</div>
+                            </div>
+                            <div class="feature-row">
+                                <div class="feature-label">Color</div>
+                            </div>
+                            <div class="feature-row">
+                                <div class="feature-label">Size</div>
+                            </div>
+                            <div class="feature-row">
+                                <div class="feature-label">Actions</div>
+                            </div>
+                        </div>
+
+                        <!-- Product Comparison Columns -->
+                        <c:forEach var="product" items="${productsToCompare}" varStatus="status">
+                            <div class="col-md-3">
+                                <div class="feature-row text-center">
+                                    <img src="${product.imageUrl}" class="product-image-compare mb-2" 
+                                         alt="${product.name}"
+                                         onerror="this.src='https://via.placeholder.com/200x200?text=No+Image'">
+                                    <h6>${product.name}</h6>
+                                </div>
+                                <div class="feature-row text-center">
+                                    <span class="badge bg-primary">${product.brand}</span>
+                                </div>
+                                <div class="feature-row text-center">
+                                    <span class="badge bg-secondary">${product.category}</span>
+                                </div>
+                                <div class="feature-row text-center">
+                                    <div class="price-compare">
+                                        $<fmt:formatNumber value="${product.price}" type="number" maxFractionDigits="2"/>
+                                    </div>
+                                </div>
+                                <div class="feature-row text-center">
+                                    <span class="badge bg-info">${product.color}</span>
+                                </div>
+                                <div class="feature-row text-center">
+                                    <span class="badge bg-warning">${product.size}</span>
+                                </div>
+                                <div class="feature-row text-center">
+                                    <div class="btn-group-vertical d-grid gap-2">
+                                        <a href="ProductServlet?action=details&id=${product.productId}" 
+                                           class="btn btn-primary btn-sm">View Details</a>
+                                        <c:if test="${not empty sessionScope.userId}">
+                                            <button class="btn btn-outline-danger btn-sm" 
+                                                    onclick="addToWishlist(${product.productId})">
+                                                <i class="fas fa-heart"></i> Wishlist
+                                            </button>
+                                        </c:if>
+                                        <button class="btn btn-outline-secondary btn-sm" 
+                                                onclick="removeFromComparison(${product.productId})">
+                                            <i class="fas fa-times"></i> Remove
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </c:forEach>
+
+                        <!-- Empty slots for additional products -->
+                        <c:forEach begin="${productsToCompare.size() + 1}" end="3" var="i">
+                            <div class="col-md-3">
+                                <div class="feature-row text-center">
+                                    <div class="border rounded p-4 text-muted" style="height: 200px; display: flex; align-items: center; justify-content: center;">
+                                        <div>
+                                            <i class="fas fa-plus fa-2x mb-2"></i>
+                                            <br>Add Product
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="feature-row text-center"><span class="text-muted">-</span></div>
+                                <div class="feature-row text-center"><span class="text-muted">-</span></div>
+                                <div class="feature-row text-center"><span class="text-muted">-</span></div>
+                                <div class="feature-row text-center"><span class="text-muted">-</span></div>
+                                <div class="feature-row text-center"><span class="text-muted">-</span></div>
+                                <div class="feature-row text-center"><span class="text-muted">-</span></div>
+                            </div>
+                        </c:forEach>
+                    </div>
+                </div>
+
+                <!-- Price Analysis -->
+                <div class="row mt-4">
+                    <div class="col-md-12">
+                        <div class="card">
+                            <div class="card-header">
+                                <h5><i class="fas fa-chart-line"></i> Price Analysis</h5>
+                            </div>
+                            <div class="card-body">
+                                <c:set var="minPrice" value="${productsToCompare[0].price}" />
+                                <c:set var="maxPrice" value="${productsToCompare[0].price}" />
+                                <c:set var="cheapestProduct" value="${productsToCompare[0]}" />
+                                <c:set var="expensiveProduct" value="${productsToCompare[0]}" />
+                                
+                                <c:forEach var="product" items="${productsToCompare}">
+                                    <c:if test="${product.price < minPrice}">
+                                        <c:set var="minPrice" value="${product.price}" />
+                                        <c:set var="cheapestProduct" value="${product}" />
+                                    </c:if>
+                                    <c:if test="${product.price > maxPrice}">
+                                        <c:set var="maxPrice" value="${product.price}" />
+                                        <c:set var="expensiveProduct" value="${product}" />
+                                    </c:if>
+                                </c:forEach>
+                                
+                                <div class="row">
+                                    <div class="col-md-6">
+                                        <div class="alert alert-success">
+                                            <strong><i class="fas fa-trophy"></i> Best Value:</strong><br>
+                                            ${cheapestProduct.name} - $<fmt:formatNumber value="${minPrice}" type="number" maxFractionDigits="2"/>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <div class="alert alert-info">
+                                            <strong><i class="fas fa-crown"></i> Premium Option:</strong><br>
+                                            ${expensiveProduct.name} - $<fmt:formatNumber value="${maxPrice}" type="number" maxFractionDigits="2"/>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </c:when>
+            <c:otherwise>
+                <div class="text-center my-5">
+                    <i class="fas fa-balance-scale fa-4x text-muted mb-3"></i>
+                    <h3>No Products to Compare</h3>
+                    <p class="text-muted">Add products to comparison from search results to see them here</p>
+                    <a href="index.jsp" class="btn btn-primary">
+                        <i class="fas fa-search"></i> Start Shopping
+                    </a>
+                </div>
+            </c:otherwise>
+        </c:choose>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        function removeFromComparison(productId) {
+            if (confirm('Remove this product from comparison?')) {
+                fetch('ComparisonServlet?action=remove&productId=' + productId, {
+                    method: 'POST'
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        location.reload();
+                    } else {
+                        alert('Error removing product from comparison');
+                    }
+                })
+                .catch(error => {
+                    alert('Error removing product from comparison');
+                });
+            }
+        }
+
+        function clearComparison() {
+            if (confirm('Clear all products from comparison?')) {
+                fetch('ComparisonServlet?action=clear', {
+                    method: 'POST'
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        location.reload();
+                    } else {
+                        alert('Error clearing comparison');
+                    }
+                })
+                .catch(error => {
+                    alert('Error clearing comparison');
+                });
+            }
+        }
+
+        function addToWishlist(productId) {
+            fetch('WishlistServlet?action=add&productId=' + productId, {
+                method: 'POST'
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    showAlert('success', data.message);
+                } else {
+                    showAlert('warning', data.message);
+                }
+            })
+            .catch(error => {
+                showAlert('danger', 'Error adding to wishlist');
+            });
+        }
+
+        function showAlert(type, message) {
+            const alertDiv = document.createElement('div');
+            alertDiv.className = `alert alert-${type} alert-dismissible fade show`;
+            alertDiv.innerHTML = `
+                ${message}
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            `;
+            document.body.insertAdjacentElement('afterbegin', alertDiv);
+            
+            setTimeout(() => {
+                alertDiv.remove();
+            }, 3000);
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,442 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fashion Search Engine</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        .hero-section {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 80px 0;
+        }
+        .search-box {
+            background: rgba(255,255,255,0.95);
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+        .category-card {
+            transition: transform 0.3s ease;
+            cursor: pointer;
+        }
+        .category-card:hover {
+            transform: translateY(-5px);
+        }
+    </style>
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="navbar navbar-expand-lg navbar-light bg-light">
+        <div class="container">
+            <a class="navbar-brand fw-bold" href="index.jsp">
+                <i class="fas fa-search"></i> Fashion Search
+            </a>
+            <div class="navbar-nav ms-auto">
+                <c:choose>
+                    <c:when test="${not empty sessionScope.userName}">
+                        <a class="nav-link" href="WishlistServlet">
+                            <i class="fas fa-heart"></i> Wishlist
+                        </a>
+                        <a class="nav-link" href="RecommendationServlet">
+                            <i class="fas fa-star"></i> Recommendations
+                        </a>
+                        <div class="dropdown">
+                            <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown">
+                                <i class="fas fa-user"></i> ${sessionScope.userName}
+                            </a>
+                            <ul class="dropdown-menu">
+                                <li><a class="dropdown-item" href="UserServlet?action=logout">Logout</a></li>
+                            </ul>
+                        </div>
+                    </c:when>
+                    <c:otherwise>
+                        <a class="nav-link" href="login.jsp">
+                            <i class="fas fa-sign-in-alt"></i> Login
+                        </a>
+                        <a class="nav-link" href="register.jsp">
+                            <i class="fas fa-user-plus"></i> Register
+                        </a>
+                    </c:otherwise>
+                </c:choose>
+                <a class="nav-link" href="ComparisonServlet" id="compareLink">
+                    <i class="fas fa-balance-scale"></i> Compare (<span id="compareCount">0</span>)
+                </a>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Hero Section -->
+    <div class="hero-section">
+        <div class="container">
+            <div class="row justify-content-center">
+                <div class="col-lg-8">
+                    <h1 class="text-center mb-4">Find Your Perfect Style</h1>
+                    <p class="text-center mb-5">Discover and compare clothing from thousands of brands with AI-powered recommendations</p>
+                    
+                    <div class="search-box">
+                        <form action="ProductServlet" method="get">
+                            <input type="hidden" name="action" value="search">
+                            <div class="row g-3">
+                                <div class="col-md-12">
+                                    <div class="input-group input-group-lg">
+                                        <input type="text" class="form-control" name="query" 
+                                               placeholder="Search for products, brands, styles..." 
+                                               value="${param.query}">
+                                        <button class="btn btn-primary" type="submit">
+                                            <i class="fas fa-search"></i> Search
+                                        </button>
+                                    </div>
+                                </div>
+                                
+                                <!-- Advanced Filters -->
+                                <div class="col-md-3">
+                                    <select name="brand" class="form-select">
+                                        <option value="">All Brands</option>
+                                        <option value="Nike">Nike</option>
+                                        <option value="Adidas">Adidas</option>
+                                        <option value="Zara">Zara</option>
+                                        <option value="H&M">H&M</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-3">
+                                    <select name="category" class="form-select">
+                                        <option value="">All Categories</option>
+                                        <option value="Clothing">Clothing</option>
+                                        <option value="Shoes">Shoes</option>
+                                        <option value="Accessories">Accessories</option>
+                                        <option value="Bags">Bags</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-3">
+                                    <select name="color" class="form-select">
+                                        <option value="">All Colors</option>
+                                        <option value="Black">Black</option>
+                                        <option value="White">White</option>
+                                        <option value="Red">Red</option>
+                                        <option value="Blue">Blue</option>
+                                        <option value="Green">Green</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-3">
+                                    <select name="size" class="form-select">
+                                        <option value="">All Sizes</option>
+                                        <option value="XS">XS</option>
+                                        <option value="S">S</option>
+                                        <option value="M">M</option>
+                                        <option value="L">L</option>
+                                        <option value="XL">XL</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="row">
+                                        <div class="col-6">
+                                            <input type="number" class="form-control" name="minPrice" 
+                                                   placeholder="Min Price" value="${param.minPrice}">
+                                        </div>
+                                        <div class="col-6">
+                                            <input type="number" class="form-control" name="maxPrice" 
+                                                   placeholder="Max Price" value="${param.maxPrice}">
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Categories Section -->
+    <div class="container my-5">
+        <h2 class="text-center mb-5">Shop by Category</h2>
+        <div class="row g-4">
+            <div class="col-md-3">
+                <div class="card category-card h-100" onclick="searchByCategory('Clothing')">
+                    <div class="card-body text-center">
+                        <i class="fas fa-tshirt fa-3x text-primary mb-3"></i>
+                        <h5>Clothing</h5>
+                        <p class="text-muted">Shirts, Pants, Dresses</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card category-card h-100" onclick="searchByCategory('Shoes')">
+                    <div class="card-body text-center">
+                        <i class="fas fa-shoe-prints fa-3x text-primary mb-3"></i>
+                        <h5>Shoes</h5>
+                        <p class="text-muted">Sneakers, Boots, Heels</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card category-card h-100" onclick="searchByCategory('Accessories')">
+                    <div class="card-body text-center">
+                        <i class="fas fa-gem fa-3x text-primary mb-3"></i>
+                        <h5>Accessories</h5>
+                        <p class="text-muted">Jewelry, Watches, Belts</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card category-card h-100" onclick="searchByCategory('Bags')">
+                    <div class="card-body text-center">
+                        <i class="fas fa-shopping-bag fa-3x text-primary mb-3"></i>
+                        <h5>Bags</h5>
+                        <p class="text-muted">Handbags, Backpacks</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Alert Messages -->
+    <c:if test="${not empty param.login}">
+        <div class="alert alert-success alert-dismissible fade show" role="alert">
+            Welcome back! You have successfully logged in.
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    </c:if>
+
+    <c:if test="${not empty param.logout}">
+        <div class="alert alert-info alert-dismissible fade show" role="alert">
+            You have been successfully logged out.
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    </c:if>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        function searchByCategory(category) {
+            window.location.href = 'ProductServlet?action=category&cat=' + category;
+        }
+
+        // Update comparison count on page load
+        document.addEventListener('DOMContentLoaded', function() {
+            updateComparisonCount();
+        });
+
+        function updateComparisonCount() {
+            // This would be updated via AJAX in a real implementation
+            // For now, we'll use session storage as a placeholder
+        }
+    </script>
+</body>
+</html>
+
+<!-- results.jsp -->
+<%@ page contentType="text/html;charset=UTF-8" language="java" %>
+<%@ taglib uri="http://java.sun.com/jsp/jstl/core" prefix="c" %>
+<%@ taglib uri="http://java.sun.com/jsp/jstl/fmt" prefix="fmt" %>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Search Results - Fashion Search Engine</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        .product-card {
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+        .product-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+        }
+        .product-image {
+            height: 250px;
+            object-fit: cover;
+            background: #f8f9fa;
+        }
+        .price {
+            color: #e74c3c;
+            font-weight: bold;
+            font-size: 1.2em;
+        }
+        .btn-action {
+            margin: 2px;
+        }
+    </style>
+</head>
+<body>
+    <!-- Navigation (same as index.jsp) -->
+    <nav class="navbar navbar-expand-lg navbar-light bg-light">
+        <div class="container">
+            <a class="navbar-brand fw-bold" href="index.jsp">
+                <i class="fas fa-search"></i> Fashion Search
+            </a>
+            <div class="navbar-nav ms-auto">
+                <c:choose>
+                    <c:when test="${not empty sessionScope.userName}">
+                        <a class="nav-link" href="WishlistServlet">
+                            <i class="fas fa-heart"></i> Wishlist
+                        </a>
+                        <a class="nav-link" href="RecommendationServlet">
+                            <i class="fas fa-star"></i> Recommendations
+                        </a>
+                        <div class="dropdown">
+                            <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown">
+                                <i class="fas fa-user"></i> ${sessionScope.userName}
+                            </a>
+                            <ul class="dropdown-menu">
+                                <li><a class="dropdown-item" href="UserServlet?action=logout">Logout</a></li>
+                            </ul>
+                        </div>
+                    </c:when>
+                    <c:otherwise>
+                        <a class="nav-link" href="login.jsp">Login</a>
+                        <a class="nav-link" href="register.jsp">Register</a>
+                    </c:otherwise>
+                </c:choose>
+                <a class="nav-link" href="ComparisonServlet" id="compareLink">
+                    <i class="fas fa-balance-scale"></i> Compare (<span id="compareCount">0</span>)
+                </a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container my-4">
+        <!-- Search Results Header -->
+        <div class="row mb-4">
+            <div class="col-md-8">
+                <h2>Search Results</h2>
+                <c:if test="${not empty searchQuery}">
+                    <p class="text-muted">Showing results for: "<strong>${searchQuery}</strong>"</p>
+                </c:if>
+                <c:if test="${not empty category}">
+                    <p class="text-muted">Category: <strong>${category}</strong></p>
+                </c:if>
+                <p class="text-muted">Found ${products.size()} products</p>
+            </div>
+            <div class="col-md-4 text-end">
+                <a href="index.jsp" class="btn btn-outline-primary">
+                    <i class="fas fa-search"></i> New Search
+                </a>
+            </div>
+        </div>
+
+        <!-- Products Grid -->
+        <div class="row">
+            <c:forEach var="product" items="${products}">
+                <div class="col-lg-3 col-md-4 col-sm-6 mb-4">
+                    <div class="card product-card h-100">
+                        <img src="${product.imageUrl}" class="card-img-top product-image" 
+                             alt="${product.name}" loading="lazy"
+                             onerror="this.src='https://via.placeholder.com/300x250?text=No+Image'">
+                        <div class="card-body d-flex flex-column">
+                            <h6 class="card-title">${product.name}</h6>
+                            <p class="text-muted small mb-1">${product.brand}</p>
+                            <p class="text-muted small mb-2">${product.category}</p>
+                            <div class="mt-auto">
+                                <div class="price mb-3">$<fmt:formatNumber value="${product.price}" type="number" maxFractionDigits="2"/></div>
+                                <div class="d-grid gap-2">
+                                    <a href="ProductServlet?action=details&id=${product.productId}" 
+                                       class="btn btn-primary btn-sm">View Details</a>
+                                    <div class="btn-group" role="group">
+                                        <c:if test="${not empty sessionScope.userId}">
+                                            <button class="btn btn-outline-danger btn-sm btn-action" 
+                                                    onclick="addToWishlist(${product.productId})" 
+                                                    title="Add to Wishlist">
+                                                <i class="fas fa-heart"></i>
+                                            </button>
+                                        </c:if>
+                                        <button class="btn btn-outline-info btn-sm btn-action" 
+                                                onclick="addToComparison(${product.productId})" 
+                                                title="Add to Comparison">
+                                            <i class="fas fa-balance-scale"></i>
+                                        </button>
+                                        <a href="RecommendationServlet?action=similar&productId=${product.productId}" 
+                                           class="btn btn-outline-success btn-sm btn-action" 
+                                           title="Find Similar">
+                                            <i class="fas fa-search-plus"></i>
+                                        </a>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </c:forEach>
+        </div>
+
+        <!-- No Results -->
+        <c:if test="${empty products}">
+            <div class="text-center my-5">
+                <i class="fas fa-search fa-4x text-muted mb-3"></i>
+                <h3>No products found</h3>
+                <p class="text-muted">Try adjusting your search criteria or browse by category</p>
+                <a href="index.jsp" class="btn btn-primary">Back to Search</a>
+            </div>
+        </c:if>
+
+        <!-- AI Recommendations Section -->
+        <c:if test="${not empty sessionScope.userId and not empty products}">
+            <div class="mt-5">
+                <h4>You might also like</h4>
+                <div class="text-center">
+                    <a href="RecommendationServlet" class="btn btn-outline-primary">
+                        <i class="fas fa-star"></i> View AI Recommendations
+                    </a>
+                </div>
+            </div>
+        </c:if>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        function addToWishlist(productId) {
+            fetch('WishlistServlet?action=add&productId=' + productId, {
+                method: 'POST'
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    showAlert('success', data.message);
+                } else {
+                    showAlert('warning', data.message);
+                }
+            })
+            .catch(error => {
+                showAlert('danger', 'Error adding to wishlist');
+            });
+        }
+
+        function addToComparison(productId) {
+            fetch('ComparisonServlet?action=add&productId=' + productId, {
+                method: 'POST'
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    showAlert('success', data.message);
+                    document.getElementById('compareCount').textContent = data.count;
+                } else {
+                    showAlert('warning', data.message);
+                }
+            })
+            .catch(error => {
+                showAlert('danger', 'Error adding to comparison');
+            });
+        }
+
+        function showAlert(type, message) {
+            const alertDiv = document.createElement('div');
+            alertDiv.className = `alert alert-${type} alert-dismissible fade show`;
+            alertDiv.innerHTML = `
+                ${message}
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            `;
+            document.body.insertAdjacentElement('afterbegin', alertDiv);
+            
+            setTimeout(() => {
+                alertDiv.remove();
+            }, 3000);
+        }
+    </script>
+</body>
+</html>

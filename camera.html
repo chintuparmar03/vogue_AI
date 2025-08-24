@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Visual Search - Local Database</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+    * {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background: linear-gradient(135deg, #1c1c1c, #302b63, #0f0f0f);
+    min-height: 100vh;
+    padding: 20px;
+    color: #fff;
+}
+
+.container {
+    max-width: 1200px;
+    margin: 0 auto;
+    background: rgba(10, 10, 10, 0.9);
+    border: 1px solid rgba(212, 175, 55, 0.3);
+    border-radius: 20px;
+    padding: 40px;
+    box-shadow: 0 0 25px rgba(0,0,0,0.5);
+    backdrop-filter: blur(10px);
+}
+
+h1 {
+    text-align: center;
+    color: #d4af37;
+    margin-bottom: 30px;
+    font-size: 2.5rem;
+    font-weight: bold;
+}
+
+.upload-area {
+    border: 3px dashed #d4af37;
+    border-radius: 15px;
+    padding: 40px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    margin-bottom: 30px;
+    background: rgba(212, 175, 55, 0.1);
+}
+
+.upload-area:hover {
+    border-color: #bfa335;
+    background: rgba(212, 175, 55, 0.2);
+    transform: translateY(-2px);
+}
+
+.upload-icon {
+    font-size: 4rem;
+    color: #d4af37;
+    margin-bottom: 20px;
+}
+
+.upload-text {
+    color: #fff;
+    font-size: 1.2rem;
+    margin-bottom: 10px;
+}
+
+#fileInput {
+    display: none;
+}
+
+.preview-container {
+    margin: 20px 0;
+    text-align: center;
+}
+
+.preview-image {
+    max-width: 200px;
+    max-height: 200px;
+    border-radius: 10px;
+    box-shadow: 0 5px 15px rgba(0, 0, 0, 0.5);
+    border: 2px solid rgba(212, 175, 55, 0.3);
+}
+
+.search-btn {
+    background: #d4af37;
+    color: #000;
+    border: none;
+    padding: 15px 40px;
+    border-radius: 50px;
+    font-size: 1.1rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    display: block;
+    margin: 20px auto;
+    box-shadow: 0 5px 15px rgba(212, 175, 55, 0.4);
+}
+
+.search-btn:hover {
+    background: #bfa335;
+    transform: translateY(-2px);
+    box-shadow: 0 8px 25px rgba(212, 175, 55, 0.6);
+}
+
+.search-btn:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+    transform: none;
+}
+
+.results-container {
+    margin-top: 30px;
+}
+
+.results-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 20px;
+    margin-top: 20px;
+}
+
+.result-item {
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(212, 175, 55, 0.3);
+    border-radius: 15px;
+    overflow: hidden;
+    box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+    transition: all 0.3s ease;
+}
+
+.result-item:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+    border-color: #d4af37;
+}
+
+.result-image {
+    width: 100%;
+    height: 200px;
+    object-fit: cover;
+}
+
+.result-info {
+    padding: 15px;
+}
+
+.result-title {
+    font-weight: bold;
+    color: #d4af37;
+    margin-bottom: 5px;
+}
+
+.result-description {
+    color: #ccc;
+    font-size: 0.9rem;
+    margin-bottom: 10px;
+}
+
+.result-similarity {
+    color: #d4af37;
+    font-weight: bold;
+    font-size: 1.1rem;
+}
+
+.loading {
+    text-align: center;
+    color: #d4af37;
+    font-size: 1.1rem;
+    margin: 20px 0;
+}
+
+.spinner {
+    display: inline-block;
+    width: 20px;
+    height: 20px;
+    border: 3px solid rgba(255, 255, 255, 0.1);
+    border-top: 3px solid #d4af37;
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+    margin-right: 10px;
+}
+
+@keyframes spin {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+}
+
+.error {
+    background: rgba(220, 53, 69, 0.2);
+    color: #ff6b6b;
+    border: 1px solid rgba(220, 53, 69, 0.3);
+    padding: 15px;
+    border-radius: 10px;
+    margin: 20px 0;
+    text-align: center;
+}
+
+.success {
+    background: rgba(40, 167, 69, 0.2);
+    color: #51cf66;
+    border: 1px solid rgba(40, 167, 69, 0.3);
+    padding: 15px;
+    border-radius: 10px;
+    margin: 20px 0;
+    text-align: center;
+}
+
+.db-info {
+    background: rgba(212, 175, 55, 0.1);
+    border: 1px solid rgba(212, 175, 55, 0.3);
+    border-radius: 15px;
+    padding: 20px;
+    margin-bottom: 30px;
+    text-align: center;
+}
+
+.db-info h3 {
+    color: #d4af37;
+    margin-bottom: 10px;
+    font-weight: bold;
+}
+
+.db-info p {
+    color: #ccc;
+    margin-bottom: 10px;
+}
+
+.stats {
+    display: flex;
+    justify-content: center;
+    gap: 30px;
+    margin-top: 15px;
+}
+
+.stat-item {
+    text-align: center;
+}
+
+.stat-number {
+    font-size: 2rem;
+    font-weight: bold;
+    color: #d4af37;
+}
+
+.stat-label {
+    color: #ccc;
+    font-size: 0.9rem;
+}
+
+.results-container h3 {
+    color: #d4af37;
+    margin-bottom: 20px;
+    font-weight: bold;
+}
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1><i class="fas fa-search"></i> Visual Search</h1>
+        
+        <div class="upload-area" id="uploadArea">
+            <div class="upload-icon"><i class="fas fa-camera"></i></div>
+            <div class="upload-text">Drop an image here or click to browse</div>
+            <input type="file" id="fileInput" accept="image/*">
+        </div>
+
+        <div class="preview-container" id="previewContainer" style="display: none;">
+            <img id="previewImage" class="preview-image" alt="Preview">
+        </div>
+
+        <button class="search-btn" id="searchBtn" disabled>
+            <i class="fas fa-search"></i> Search Similar Images
+        </button>
+
+        <div class="results-container" id="resultsContainer"></div>
+    </div>
+
+    <script>
+        const uploadArea = document.getElementById('uploadArea');
+        const fileInput = document.getElementById('fileInput');
+        const previewContainer = document.getElementById('previewContainer');
+        const previewImage = document.getElementById('previewImage');
+        const searchBtn = document.getElementById('searchBtn');
+        const resultsContainer = document.getElementById('resultsContainer');
+        const searchCountEl = document.getElementById('searchCount');
+
+        let selectedFile = null;
+        let searchCount = 0;
+
+        // Upload area interactions
+        uploadArea.addEventListener('click', () => fileInput.click());
+        fileInput.addEventListener('change', handleFileSelect);
+        searchBtn.addEventListener('click', performSearch);
+
+        function handleFileSelect(e) {
+            const file = e.target.files[0];
+            if (file) {
+                handleFile(file);
+            }
+        }
+
+        function handleFile(file) {
+            if (!file.type.startsWith('image/')) {
+                showMessage('Please select a valid image file.', 'error');
+                return;
+            }
+
+            selectedFile = file;
+            
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                previewImage.src = e.target.result;
+                previewContainer.style.display = 'block';
+                searchBtn.disabled = false;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function showMessage(message, type = 'error') {
+            resultsContainer.innerHTML = `<div class="${type}">${message}</div>`;
+        }
+
+        async function performSearch() {
+            if (!selectedFile) {
+                showMessage('Please select an image first.', 'error');
+                return;
+            }
+
+            // Show loading state
+            resultsContainer.innerHTML = `
+                <div class="loading">
+                    <div class="spinner"></div>
+                    Analyzing image and searching database...
+                </div>
+            `;
+
+            searchBtn.disabled = true;
+
+            try {
+                const formData = new FormData();
+                formData.append('image', selectedFile);
+
+                const response = await fetch('/search', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    displayResults(data.results);
+                    searchCount++;
+                    searchCountEl.textContent = searchCount;
+                } else {
+                    showMessage(data.error || 'Search failed', 'error');
+                }
+            } catch (error) {
+                console.error('Search error:', error);
+                showMessage('Connection error. Make sure the Flask server is running.', 'error');
+            }
+
+            searchBtn.disabled = false;
+        }
+
+        function displayResults(results) {
+            if (results.length === 0) {
+                showMessage('No similar images found in database.', 'error');
+                return;
+            }
+
+            const resultsHTML = `
+                <h3>
+                    <i class="fas fa-images"></i> Found ${results.length} similar images:
+                </h3>
+                <div class="results-grid">
+                    ${results.map(result => `
+                        <div class="result-item">
+                            <img src="${result.image_data}" alt="${result.title}" class="result-image">
+                            <div class="result-info">
+                                <div class="result-title">${result.title}</div>
+                                <div class="result-description">${result.description}</div>
+                                <div class="result-similarity">${result.similarity}% similarity</div>
+                            </div>
+                        </div>
+                    `).join('')}
+                </div>
+            `;
+
+            resultsContainer.innerHTML = resultsHTML;
+        }
+    </script>
+</body>
+</html>
